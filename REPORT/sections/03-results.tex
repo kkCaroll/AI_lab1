@@ -1,57 +1,119 @@
-% 正文待 P5.3 撰写，表与图由 exp1/scripts/export_tables.py 生成。
 \section{实验结果}
 
 \subsection{主结果}
 
-待撰写。
+表\ref{tab:main}给出五种方法在两个测试集上的准确率与 Wilson 区间。
 
 \input{tables/03-main}
 
+判对条数依次为 GSM8K 794、710、563、510、766，ARC 610、662、671、607、652。样本数为 GSM8K 1319 条、ARC 1172 条。开发集 747 条的读数依次为 490、404、368、322 与 463 条，即 0.6560、0.5408、0.4926、0.4311 与 0.6198。
+
 \begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{fig1-accuracy.pdf}
-  \caption{五种方法在两个测试集上的准确率与 95\% Wilson 区间}
-  \label{fig:accuracy}
+\centering
+\includegraphics[width=\linewidth]{fig1-accuracy.pdf}
+\caption{准确率与 95\% 区间}
+\label{fig:acc}
 \end{figure}
+
+图\ref{fig:acc}中 ARC 面板的虚线为随机猜测水平 0.2502。GSM8K 上基座最高，四种方法全部低于基座。ARC 上基座为 0.5205，全参微调、LoRA 与自研方法高于基座，P-Tuning v2 略低。三种方法在 GSM8K 上显著低于基座，自研方法低 2.12 个百分点但未达显著，故四种方法均未超过基座。
 
 \subsection{配对检验}
 
-待撰写。
+差值为前者减后者，单位为百分点。$p$ 为 McNemar 精确检验双侧值，经同一数据集同一家族内的 Holm 校正。
 
 \input{tables/04-paired}
 
+GSM8K 上三种方法与基座的差异显著，自研方法与基座的差异不显著。方法之间，LoRA 显著低于全参微调，P-Tuning v2 显著低于其余三种，自研方法显著高于其余三种。
+
+ARC 上全参微调、LoRA 与自研方法显著高于基座，P-Tuning v2 相对基座不显著。自研方法与 LoRA 差 1.62 个百分点，方向为负，$p$ 为 0.6839，不显著。自研方法与全参微调的差异同样不显著，与 P-Tuning v2 的差异显著为正。
+
 \subsection{输出行为}
 
-待撰写。
+准确率之外另记三项行为指标，它们直接反映模型是否还按评测要求作答。
 
 \input{tables/05-behavior}
 
+生成上限为 512 token，截断率与抽取失败率均按样本计。
+
 \begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\linewidth]{fig2-behavior.pdf}
-  \caption{ARC-Challenge 上五种方法的截断率与抽取失败率}
-  \label{fig:behavior}
+\centering
+\includegraphics[width=\linewidth]{fig2-behavior.pdf}
+\caption{ARC 上的截断率与抽取失败率}
+\label{fig:behavior}
 \end{figure}
+
+ARC 上的退化有两种形态。全参微调与 LoRA 输出变得极长，约四分之一的样本写满 512 token 被截断，而基座平均只写 12.7 token。P-Tuning v2 输出短，截断与抽取失败都低，但其两列准确率最低，退化不体现在这两项上。自研方法三项指标都接近基座。
+
+GSM8K 上四种方法都比基座短，全参微调、LoRA 与 P-Tuning v2 约为基座的一半。自研方法保留的长度最多。
 
 \subsection{正则系数扫描}
 
-待撰写。
+自研方法的系数在选择阶段的 400 条开发集上扫了五档，读数如下。
 
 \input{tables/06-beta}
 
+同一开发集上基座判对 254 条，即 0.6350。五档读数全部低于基座。
+
 \begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\linewidth]{fig3-beta.pdf}
-  \caption{正则系数五档扫描的开发集正确数与生成均长}
-  \label{fig:beta}
+\centering
+\includegraphics[width=0.8\linewidth]{fig3-beta.pdf}
+\caption{正确数与均长随系数的变化}
+\label{fig:beta}
 \end{figure}
+
+图中横线为基座读数。该扫描早于 9 比 1 划分的变更，所用 400 条开发集完整保留为现行 747 条开发集的子集，故系数选择不因划分变更而失效。表内的正确数与最终 747 条的读数不可直接相减，规模不同。
+
+准确率在 0.8 处最高，1.6 比它少 2 条，按选择准则取较大系数，故最终用 1.6，而不是 0.8。这一取舍由准则给出，不是由读数直接选出的最优值。生成均长随系数增大单调向基座的 208.4 靠拢。
 
 \subsection{通用文本困惑度}
 
-待撰写。
+表\ref{tab:ppl}给出五个模型在 WikiText-2 前二百万 token 上的读数。
 
 \input{tables/07-ppl}
 
+五个读数在同一次任务内测得，语料、窗口与精度相同。LoRA 与自研方法低于基座，全参微调高 14.1\%，P-Tuning v2 约为基座的两倍。P-Tuning v2 的前缀只在对话模板格式的输入上训练，与无模板的 WikiText-2 文本不匹配，其读数只作描述，不参与方法排序。
+
 \subsection{抽取口径的稳健性}
 
-待撰写。
+ARC 的抽取规则迭代过一次。v2 为四级级联，v3 在末尾追加无标点标签与全文正文查找两级。正式生成即按 v3 运行，v2 读数由同一批逐条预测离线还原。
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lSSSSS}
+\toprule
+方法 & {v2 判对} & {v2 准确率} & {v3 判对} & {v3 准确率} & {差额} \\
+\midrule
+基座 & 610 & 0.5205 & 610 & 0.5205 & 0 \\
+全参微调 & 652 & 0.5563 & 662 & 0.5648 & +10 \\
+LoRA & 482 & 0.4113 & 671 & 0.5725 & +189 \\
+P-Tuning v2 & 605 & 0.5162 & 607 & 0.5179 & +2 \\
+自研方法 & 647 & 0.5520 & 652 & 0.5563 & +5 \\
+\bottomrule
+\end{tabular}
+\caption{ARC 在两套抽取口径下的判对条数}
+\label{tab:rules}
+\end{table}
+
+v3 新增的两级只接住原有规则漏掉的作答形态，原先判对的样本没有一条被改动。LoRA 的符号在两套口径之间翻转，v2 下低基座 128 条，v3 下高基座 61 条；其余三种方法两套口径相差 10 条以内，符号不变。抽取失败率相应从 v2 的 0、0.0828、0.3106、0.0094、0.0102 降到 v3 的 0、0.0597、0.0324、0.0043、0.0017。
+
+\subsection{资源消耗}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{0.68\linewidth}}
+\toprule
+项目 & 数值 \\
+\midrule
+训练时长 & 全参微调 28.9 分、LoRA 32.8 分、P-Tuning v2 23.3 分、自研方法 43.7 分 \\
+训练显存峰值 & 13.31、10.58、10.39、15.17 GiB \\
+训练步数 & 每种方法 3 轮共 318 步，处理 3,769,863 token \\
+评测显存峰值 & 最高 6.13 GiB \\
+评测规模 & 每个模型 1319 加 1172 条，共 2491 条 \\
+困惑度测量 & 五模型同任务，单模型 85 至 106 秒，显存峰值 4.35 GiB \\
+\bottomrule
+\end{tabular}
+\caption{资源消耗}
+\label{tab:resources}
+\end{table}
+
+自研方法比 LoRA 多出的时间来自参考模型的常驻前向与 KL 计算，显存多出约 4.6 GiB。训练时长含每轮末的开发集全量评测，开发集由 400 条增至 747 条后，评测一段的用时接近翻倍，故时长不能与旧划分下的读数按步对齐。

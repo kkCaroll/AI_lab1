@@ -71,6 +71,12 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=None, help="留空则按数据集取默认值")
     parser.add_argument("--max-new-tokens", type=int, default=None, help="留空则按数据集取默认值")
     parser.add_argument("--limit", type=int, default=None, help="只评测前若干条，供本机自检")
+    parser.add_argument(
+        "--index", type=int, default=None, help="只评测指定下标的一条，从零起算，与 --limit 互斥"
+    )
+    parser.add_argument(
+        "--show-output", type=int, default=0, help="在样例段打印前若干条的题干与原文，0 为不打印"
+    )
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     parser.add_argument("--dtype", default="auto", choices=["auto", "float32", "bfloat16", "float16"])
     parser.add_argument("--seed", type=int, default=42)
@@ -273,16 +279,22 @@ def evaluate_dataset(args, dataset, tokenizer, model, device, dtype, load_second
         # 开发集不是独立文件，条数由载入端与索引记录核对，此处不再重复
         examples = data.load_dev_split(args.data_dir)
         expected = len(examples)
-        if args.limit is not None:
-            examples = examples[: args.limit]
     else:
-        examples = data.load_examples(dataset, args.split, args.data_dir, limit=args.limit)
+        examples = data.load_examples(dataset, args.split, args.data_dir)
         expected = data.DATA_COUNTS[(dataset, args.split)]
 
-    if args.limit is None:
-        report(checks, "数据行数", OK if len(examples) == expected else FAIL, f"{len(examples)}，期望 {expected}")
-    else:
+    if args.index is not None and args.index >= len(examples):
+        report(checks, "数据行数", FAIL, f"下标 {args.index} 超出范围，本数据集共 {len(examples)} 条")
+        return None
+    if args.index is not None:
+        # 只取一条，逐条预测里的 index 字段仍为数据集内的原始下标，故可与全量产物对照
+        examples = examples[args.index : args.index + 1]
+        report(checks, "数据行数", OK, f"{len(examples)}，本次只取下标 {args.index} 一条，未与 {expected} 核对")
+    elif args.limit is not None:
+        examples = examples[: args.limit]
         report(checks, "数据行数", OK, f"{len(examples)}，本次限流 {args.limit} 条，未与 {expected} 核对")
+    else:
+        report(checks, "数据行数", OK if len(examples) == expected else FAIL, f"{len(examples)}，期望 {expected}")
 
     missing = sum(1 for item in examples if item["gold"] is None)
     report(checks, "标准答案完整", OK if not missing else FAIL, f"缺失 {missing} 条")
@@ -351,6 +363,10 @@ def evaluate_dataset(args, dataset, tokenizer, model, device, dtype, load_second
     report(checks, "预测逐条对齐", OK if covered else FAIL, f"{samples} 条，期望 {len(examples)} 条")
 
     section("样例")
+    for record in records[: args.show_output]:
+        print(f"  [{record['index']}] {record['id']}  标准答案 {record['gold']}  预测 {record['pred']}  判对 {record['correct']}")
+        print(f"    问 {' '.join(record['question'].split())}")
+        print(f"    答 {' '.join(record['output'].split())}")
     if not failures:
         print("  无抽取失败或降级的样本")
     for record in failures[:SAMPLE_PREVIEW]:
@@ -381,6 +397,7 @@ def evaluate_dataset(args, dataset, tokenizer, model, device, dtype, load_second
         "batch_size": batch_size,
         "oom_events": stats["oom"],
         "limit": args.limit,
+        "index": args.index,
         "prompt_version": data.PROMPT_VERSION,
         "extract_rules_version": extract.EXTRACT_RULES_VERSION,
         "prompt_sha256": prompt_digest,
@@ -405,6 +422,7 @@ def evaluate_dataset(args, dataset, tokenizer, model, device, dtype, load_second
         },
         "seed": args.seed,
         "limit": args.limit,
+        "index": args.index,
         "data_dir": args.data_dir,
     }
 
@@ -429,6 +447,15 @@ def main() -> int:
         return 2
     if args.split == "dev" and datasets != ["gsm8k"]:
         print(f"--split dev 只对 gsm8k 成立，本次给出 {datasets}")
+        return 2
+    if args.index is not None and args.limit is not None:
+        print("--index 与 --limit 互斥，只给其一")
+        return 2
+    if args.index is not None and args.index < 0:
+        print(f"--index 须为非负整数，本次给出 {args.index}")
+        return 2
+    if args.show_output < 0:
+        print(f"--show-output 须为非负整数，本次给出 {args.show_output}")
         return 2
 
     device = (

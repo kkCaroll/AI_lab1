@@ -1,2 +1,8 @@
 # LaTeX 中间文件与成品目录，可由源码重新生成
 build/
+main.aux
+main.log
+main.out
+main.pdf
+main.synctex.gz
+main.xdv

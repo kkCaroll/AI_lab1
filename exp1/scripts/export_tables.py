@@ -102,11 +102,24 @@ def parse_beta_logs(log_dir: Path) -> list[dict]:
     return rows
 
 
+def _caption_below(text: str) -> str:
+    """把表题与标签移到 tabular 之后，浮动改为 H，与报告排版约定一致。"""
+    text = text.replace(r"\begin{table}[htbp]", r"\begin{table}[H]", 1)
+    cap = re.search(r"\\caption\{.*?\}\n", text, re.S)
+    if cap is None:
+        return text
+    text = text.replace(cap.group(0), "", 1)
+    label = re.search(r"\\label\{.*?\}\n", text)
+    tail = label.group(0) if label else ""
+    if tail:
+        text = text.replace(tail, "", 1)
+    return text.replace("\\end{tabular}\n", "\\end{tabular}\n" + cap.group(0) + tail, 1)
+
 def table_main(datasets: dict) -> str:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{五种方法在两个测试集上的准确率与 Wilson 区间}",
+        r"\caption{准确率与 95\% 置信区间}",
         r"\label{tab:main}",
         r"\begin{tabular}{lSlSl}",
         r"\toprule",
@@ -146,7 +159,7 @@ def table_paired(datasets: dict) -> str:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{同批测试样本上的配对检验，差值为前者减后者}",
+        r"\caption{同批样本上的配对检验}",
         r"\label{tab:paired}",
         r"\begin{tabular}{lSlSl}",
         r"\toprule",
@@ -179,7 +192,7 @@ def table_behavior(datasets: dict) -> str:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{输出行为指标，截断与抽取失败均按样本计}",
+        r"\caption{输出行为指标}",
         r"\label{tab:behavior}",
         r"\begin{tabular}{lSSSS}",
         r"\toprule",
@@ -210,7 +223,7 @@ def table_beta(rows: list[dict]) -> str:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{正则系数五档扫描在 400 条开发集上的读数}",
+        r"\caption{正则系数五档扫描}",
         r"\label{tab:beta}",
         r"\begin{tabular}{SSSS}",
         r"\toprule",
@@ -245,7 +258,7 @@ def table_ppl(ppl_root: Path) -> str:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{五个模型在 WikiText-2 前二百万 token 上的困惑度}",
+        r"\caption{通用文本困惑度}",
         r"\label{tab:ppl}",
         r"\begin{tabular}{lSS}",
         r"\toprule",
@@ -440,7 +453,7 @@ def main() -> int:
         "07-ppl.tex": table_ppl(Path(args.ppl_root)),
     }
     for name, text in tables.items():
-        (out_dir / name).write_text(text, encoding="utf-8")
+        (out_dir / name).write_text(_caption_below(text), encoding="utf-8")
 
     figure_accuracy(datasets, fig_dir / "fig1-accuracy.pdf")
     figure_beta(beta_rows, fig_dir / "fig3-beta.pdf")

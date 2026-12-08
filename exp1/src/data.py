@@ -159,7 +159,7 @@ def _verified_train_examples(data_dir, split_path):
 
 
 def load_train_split(data_dir, split_path=DEV_SPLIT_PATH):
-    """载入 GSM8K 训练集并剔除开发集，得正式训练集 7073 条。
+    """载入 GSM8K 训练集并剔除开发集，得正式训练集 6726 条。
 
     Args:
         data_dir: 原始 jsonl 目录。

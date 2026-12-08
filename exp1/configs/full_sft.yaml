@@ -1,13 +1,13 @@
-# M1 全量 SFT。方法段留空，本方法没有专属超参，只覆写共用段。
+# M1 全参微调。方法段留空，本方法没有专属超参，只覆写共用段。
 #
-# 方法名取 full_sft，对应模块 src/methods/sft.py。两者同义而用词不同，是因为本方法
-# 在序列里写作 M1 且强调全参，而 sft 单独出现时易与整个微调范式混淆。
+# 方法名 full_sft 对应模块 src/methods/sft.py。
+# 文件内的学习率是扫描起点，正式运行取 2.5e-5，以命令行覆盖，见 RECORD/01 第三节。
 
 method: full_sft
 
 train:
-  lr: 1.0e-4
-  epochs: 3
-  batch_size: 4           # 全参微调另有 8.9 GiB 的 float32 参数与优化器状态，批取共用值的一半
-  grad_accum: 16          # 有效批仍为 64
-  gradient_checkpointing: true
+  lr: 1.0e-4              # 扫描起点。正式运行 2.5e-5，为搜索下界补测的一档
+  epochs: 3               # 与其余三法一致，取自轮数扫描
+  batch_size: 4           # 六亿参数的权重、梯度与两份动量占约 8.9 GiB，故微批取共用值的一半
+  grad_accum: 16          # 补偿微批，与 4 相乘仍为有效批 64
+  gradient_checkpointing: true    # 全参微调激活值最多，必须开启

@@ -1,33 +1,44 @@
+% !TEX program = xelatex
 \documentclass[UTF8,fontset=windows,zihao=-4,a4paper]{ctexart}
 
 \usepackage{geometry}
 \geometry{a4paper,top=2.5cm,bottom=2.5cm,left=2.2cm,right=2.2cm}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{framed}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{siunitx}
-\usepackage[font=small,labelsep=quad]{caption}
+\usepackage[font=footnotesize,labelsep=quad,justification=centering]{caption}
 \usepackage[hidelinks]{hyperref}
-\usepackage{gbt7714}
+
+% 标题一律左对齐
+\ctexset{
+  section/format = \Large\bfseries\raggedright,
+  subsection/format = \large\bfseries\raggedright,
+  subsubsection/format = \normalsize\bfseries\raggedright,
+}
 
 \graphicspath{{figures/}}
 \linespread{1.5}
 \setlength{\parskip}{0.2em}
 \sisetup{group-separator={,},group-minimum-digits=5}
+\setlength{\emergencystretch}{3em}
+
+\pagestyle{plain}
 
 \title{基于领域数据的模型推理能力增强}
 \author{}
-\date{2026 年 10 月}
+\date{2026 年 12 月}
 
 \begin{document}
 
 \maketitle
 
 \input{sections/00-abstract}
-
-\tableofcontents
 \newpage
 
 \input{sections/01-principles}
@@ -35,9 +46,9 @@
 \input{sections/03-results}
 \input{sections/04-analysis}
 \input{sections/05-conclusion}
-\input{sections/06-appendix}
 
-\bibliographystyle{gbt7714-numerical}
-\bibliography{refs}
+\clearpage
+
+\input{sections/07-references}
 
 \end{document}

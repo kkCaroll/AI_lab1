@@ -25,7 +25,7 @@ from src.utils import FAIL, OK, report, section, summarize
 
 PERCENTILES = (50, 75, 90, 95, 99, 99.9)
 CAPS = (512, 768, 1024, 1536, 2048)
-EXPECTED_TRAIN = 7073
+EXPECTED_TRAIN = 6726  # 9 比 1 划分，7473 条剔除 747 条开发集
 
 
 def summarize_lengths(values: list[int]) -> dict[str, float]:

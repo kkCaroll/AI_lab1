@@ -12,11 +12,11 @@ from src.utils import parameter_counts
 
 METHOD = "lora"
 CONFIG_SCHEMA: dict[str, tuple[object, type]] = {
-    "r": (8, int),
-    "alpha": (16, int),
-    "dropout": (0.05, float),
-    "target_modules": (["q_proj", "k_proj", "v_proj", "o_proj"], list),
-    "bias": ("none", str),
+    "r": (8, int),  #  秩，决定增量的宽度
+    "alpha": (16, int),  # 缩放系数，实际缩放为 alpha 除以 r，本例为二
+    "dropout": (0.05, float),  # 旁路输入按比例随机丢弃，防过拟合
+    "target_modules": (["q_proj", "k_proj", "v_proj", "o_proj"], list),  # 挂在哪些层上
+    "bias": ("none", str),   # 是否训练偏置
 }
 
 
@@ -34,7 +34,7 @@ def build(model, config):
         lora_dropout=config["dropout"],
         target_modules=list(config["target_modules"]),
         bias=config["bias"],
-        task_type="CAUSAL_LM",
+        task_type="CAUSAL_LM",   # 模型类型，决定按哪类接口改； CAUSAL_LM，因果语言模型
     )
     return get_peft_model(model, settings)
 

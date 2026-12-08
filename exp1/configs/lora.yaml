@@ -1,19 +1,22 @@
-# M2 LoRA。冻结基座权重，只训练旁路低秩增量矩阵。
+# M2 LoRA。冻结基座权重，只训练旁路低秩增量。
+#
+# 文件内的学习率是扫描起点，正式运行取 1.0e-4，以命令行覆盖。
+# batch_size 与 grad_accum 沿用 base 的 8 与 8，微批 8 靠梯度检查点才放得下。
 
 method: lora
 
 train:
-  lr: 2.0e-4              # 可训练参数少，学习率取全参微调的两倍
-  epochs: 3
-  gradient_checkpointing: true    # 显存由激活值主导而非可训练参数量，关掉后微批 8 仍超上限，见 LOG/02 的 Q13
+  lr: 2.0e-4              # 扫描起点。正式运行 1.0e-4，三档无显著差异时按准则取较小档
+  epochs: 3               # 与其余三法一致
+  gradient_checkpointing: true    # 显存由激活值主导，关掉后微批 8 即超上限，见 LOG/02 的 Q13
 
 lora:
-  r: 8                    # 低秩矩阵的秩，改其值即改可训练参数量，故不随 P2.5 扫，见 PLAN/01 的 P2.5 设计
-  alpha: 16               # 缩放系数，实际缩放为 alpha 除以 r
-  dropout: 0.05
-  target_modules:         # 按模块名后缀匹配，只挂在注意力投影上
+  r: 8                    # 低秩矩阵的秩，决定旁路宽度与可训练量，不随学习率扫描
+  alpha: 16               # 缩放系数，实际缩放为 alpha 除以 r，本例为二
+  dropout: 0.05           # 旁路输入的随机丢弃比例，防过拟合
+  target_modules:         # 按模块名后缀匹配，28 层各四处，共 112 处
     - q_proj
     - k_proj
     - v_proj
     - o_proj
-  bias: none
+  bias: none              # 不训练偏置

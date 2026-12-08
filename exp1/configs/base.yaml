@@ -1,46 +1,40 @@
-# P2 五种方法共用的训练配置。
+# 四种微调方法共用的训练配置。
 #
-# 本文件只放与方法无关的默认值，方法专属超参写在各方法的配置文件内，后者逐段覆盖
-# 本文件。调用处的临时改动走命令行 --set 键路径=值，优先级最高。三层之外不再有第
-# 四处来源，段之外不再有第四层。
-#
-# 模型路径、数据目录、输出目录与运行标识不在此列，由命令行给出。理由是同一份配置
-# 要在本机与容器两处生效，两处的路径不同，写死进本文件必然要维护两份。
-#
-# 浮点一律写成 1.0e-4 的形式。YAML 1.1 只把含小数点的尾数认作浮点，写成 1e-4 会被
-# 读成字符串。
+# 分层合并，先本文件，再各方法的配置文件，最后命令行 --set，后者覆盖前者。
+# 模型路径、数据目录与输出目录不在此列，因为本机与容器两处路径不同，由命令行给出。
+# 浮点一律写成 1.0e-4 的形式，YAML 1.1 会把 1e-4 读成字符串。
 
 run:
-  seed: 42                # 同时置 random、numpy、torch 三处，使划分与初始化可复现
-  limit: null             # 本机自检的截断条数，容器全量运行置 null
-  max_steps: null         # 自检用的步数上限，置位时以步数替代轮数
+  seed: 42                # 随机种子，同时置 random、numpy、torch 三处，控制划分与初始化
+  limit: null             # 训练集只取前若干条，本机自检用；容器全量运行置 null
+  max_steps: null         # 以步数上限替代轮数，自检用；置位时不按轮数计算总步数
 
 data:
-  dataset: gsm8k          # 唯一取值，训练侧不得指向 ARC-Challenge
-  split: train
-  max_seq_len: 512        # 由 scripts/measure_lengths.py 实测定，7073 条全量覆盖，最长 479
-  dev_split: configs/dev_split.json   # 开发集索引，载入端据此剔除，正式训练集 7073 条
+  dataset: gsm8k          # 训练数据集，只允许 gsm8k，ARC 全程只测不训
+  split: train            # 训练划分，恒为 train
+  max_seq_len: 512        # 序列长度上限，训练文本最长 479，全量覆盖无截断
+  dev_split: configs/dev_split.json   # 开发集索引，载入训练集时据此剔除 747 条
 
 train:
-  epochs: 3
-  batch_size: 8           # 单卡每步样本数，上限由 logits 及其 float32 上转定，见 LOG/02 的 Q13
-  grad_accum: 8           # 与 batch_size 相乘得有效批 64
-  lr: null                # 由方法段给出，五种方法的量级不同
-  weight_decay: 0.0
-  warmup_ratio: 0.03
-  lr_scheduler: cosine
-  max_grad_norm: 1.0
-  gradient_checkpointing: true    # 控显存的主要手段，见 PLAN/02 的 R15
-  dtype: auto             # auto 经 utils.preferred_dtype 判定，V100 上落为 float16
-  log_every: 10           # 步
+  epochs: 3               # 轮数，四法一致，依据为五轮扫描的拐点
+  batch_size: 8           # 单卡每步样本数即微批，上限由词表 logits 上转单精度决定
+  grad_accum: 8           # 梯度累积步数，与 batch_size 相乘得有效批 64
+  lr: null                # 学习率留空，由各方法段给出，五种方法量级不同
+  weight_decay: 0.0       # L2 权重衰减，取零即不衰减
+  warmup_ratio: 0.03      # 线性预热占总步数的比例，318 步下为 9 步
+  lr_scheduler: cosine    # 余弦退火，末步降到零
+  max_grad_norm: 1.0      # 梯度裁剪的范数上限，防止单步更新过大
+  gradient_checkpointing: true    # 不存中间激活、反向重算，用时间换显存
+  dtype: auto             # 计算精度，auto 按设备判定；CPU 落 float32，A10 会落 bfloat16，故正式运行显式覆盖为 float16
+  log_every: 10           # 每多少步打印一行训练进度
 
 eval:
-  mode: every_epoch       # every_epoch 每轮末评一次，final 只在末轮末评，两者都跑开发集全量 747 条
-  dataset: dev            # 只接受 dev，置为 test 即中止，见 PLAN/02 的 R7
-  batch_size: 16          # 训练中的评测与优化器状态并存，须比独立评测的批小
-  max_new_tokens: 512
-  limit: null
+  mode: every_epoch       # every_epoch 每轮末评一次，final 只在末轮末评，两者都跑开发集 747 条
+  dataset: dev            # 训练中评测用开发集，只接受 dev，置 test 会在启动时中止
+  batch_size: 16          # 训练中评测的批大小，与优化器状态并存，故小于独立评测的 32
+  max_new_tokens: 512     # 训练中评测的生成上限，与正式评测一致
+  limit: null             # 训练中评测只取前若干条，自检用；正式运行置 null 跑全量
 
 output:
-  save_total_limit: 3             # 保留的最近轮次数，等价于只存末轮时说的一，故不另设开关
-  keep_optimizer_state: false     # 不存优化器状态，任务时长短，无需中途续训
+  save_total_limit: 3     # 保留最近三个检查点，每轮末删更早的
+  keep_optimizer_state: false     # 不保存优化器状态，任务时长内无需续训，可省显存与磁盘

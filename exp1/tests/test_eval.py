@@ -31,3 +31,32 @@ def test_main_rejects_unknown_dataset(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", _argv("--dataset", "mbpp"))
     assert eval_module.main() == 2
     assert "取值不合法" in capsys.readouterr().out
+
+
+def test_parse_args_accepts_index(monkeypatch):
+    monkeypatch.setattr(sys, "argv", _argv("--index", "11"))
+    assert eval_module._parse_args().index == 11
+
+
+def test_main_rejects_index_with_limit(monkeypatch, capsys):
+    # 两种取样方式语义不同，同给会让读者误以为取交集，故在载入模型之前拦下
+    monkeypatch.setattr(sys, "argv", _argv("--index", "11", "--limit", "12"))
+    assert eval_module.main() == 2
+    assert "互斥" in capsys.readouterr().out
+
+
+def test_main_rejects_negative_index(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", _argv("--index", "-1"))
+    assert eval_module.main() == 2
+    assert "非负" in capsys.readouterr().out
+
+
+def test_parse_args_accepts_show_output(monkeypatch):
+    monkeypatch.setattr(sys, "argv", _argv("--show-output", "1"))
+    assert eval_module._parse_args().show_output == 1
+
+
+def test_main_rejects_negative_show_output(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", _argv("--show-output", "-1"))
+    assert eval_module.main() == 2
+    assert "非负" in capsys.readouterr().out

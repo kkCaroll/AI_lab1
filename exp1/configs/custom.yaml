@@ -1,22 +1,23 @@
 # M4 自研方法。LoRA 旁路加基座输出上的 KL 正则，方案见 PLAN/04-M4方案.md。
 #
-# 底座与 M2 逐项相同，两法只差正则项一处，故读数之差可直接归给该项。
-# kl_weight 由 P3 的开发集扫描定，置 null 时装配即报错，不使未定取值静默跑完。
+# 底座与 M2 逐项相同，两法只差正则项一处，读数之差可直接归给该项。
+# batch_size 与 grad_accum 沿用 base 的 8 与 8，学习率与文件一致，正式运行无须覆盖。
+# kl_weight 为定值，置 null 时装配即报错，不使未定取值静默跑完。
 
 method: custom
 
 train:
-  lr: 1.0e-4
-  epochs: 3
+  lr: 1.0e-4              # 与 M2 相同的学习率，正式运行亦取此值
+  epochs: 3               # 与其余三法一致
 
 custom:
-  r: 8
-  alpha: 16
-  dropout: 0.05
-  target_modules:
+  r: 8                    # 与 M2 相同的秩，保证两法只差正则项
+  alpha: 16               # 缩放为 alpha 除以 r，本例为二
+  dropout: 0.05           # 旁路输入的丢弃比例
+  target_modules:         # 与 M2 相同，28 层四处，共 112 处
     - q_proj
     - k_proj
     - v_proj
     - o_proj
-  kl_weight: 1.6          # 五档扫描后定于 1.6，依据见 PLAN/04-M4方案.md 第五节
-  kl_chunk: 128           # 散度沿序列维的分块宽度
+  kl_weight: 1.6          # 正则系数，五档扫描后按准则取较大值，依据见 PLAN/04 与 RECORD/01
+  kl_chunk: 128           # 散度沿序列维的分块宽度，压住上转单精度时的显存峰值

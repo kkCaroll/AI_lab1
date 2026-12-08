@@ -48,10 +48,10 @@ python -m scripts.export_tables
 | --- | --- |
 | `main.tex` | 主文件，加载宏包并按序引入各节 |
 | `draft/` | Markdown 草稿，定稿后转排为 `sections/` 下的 TeX |
-| `sections/` | 摘要、实验原理、实验设置、实验结果、结果分析、实验总结、附录 |
-| `build/` | 编译中间文件与 `main.pdf`，不入仓库 |
+| `sections/` | 摘要、实验原理、实验设置、实验结果、结果分析、实验总结与参考资料 |
+| `build/` | 编译中间文件目录，不入仓库；成品为根目录 `main.pdf`，用 VS Code 的 LaTeX Workshop 编译，主文件首行已注明 xelatex |
 | `tables/` | 脚本生成的表格片段 |
 | `figures/` | 脚本生成的矢量图 |
-| `refs.bib` | 参考文献条目，按 GB/T 7714 数字制排版 |
-| `验收操作.md` | 现场验收三项操作的命令、耗时与回退路径 |
+| `refs.bib` | 参考文献条目源，正文由 `sections/07-references.tex` 手工排版 |
+| `验收操作.md` | 现场验收指南，含验收要求、术语速查、逐步讲解、演示命令与问答准备 |
 | `问答要点.md` | 现场问答的四个方向与五个高概率难题 |

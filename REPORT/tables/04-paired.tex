@@ -1,7 +1,5 @@
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{同批测试样本上的配对检验，差值为前者减后者}
-\label{tab:paired}
 \begin{tabular}{lSlSl}
 \toprule
 \multirow{2}{*}{对比} & \multicolumn{2}{c}{GSM8K} & \multicolumn{2}{c}{ARC-Challenge} \\
@@ -17,8 +15,8 @@ P-Tuning v2 相对\ 基座 & -21.53 & $<$0.0001 & -0.26 & 0.9094 \\
 自研方法\ 相对\ P-Tuning v2 & 19.41 & $<$0.0001 & 3.84 & 0.0262 \\
 \bottomrule
 \end{tabular}
+\caption{同批样本上的配对检验}
+\label{tab:paired}
 \begin{minipage}{\linewidth}
-\vspace{0.3em}\footnotesize 差值单位为百分点。$p$ 为 McNemar 精确检验双侧值，
-经同一数据集同一家族内的 Holm 校正。
 \end{minipage}
 \end{table}

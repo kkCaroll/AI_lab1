@@ -27,10 +27,10 @@ from src.utils import parameter_counts
 
 METHOD = "ptuning"
 CONFIG_SCHEMA: dict[str, tuple[object, type]] = {
-    "num_virtual_tokens": (20, int),
-    "prefix_projection": (False, bool),
-    "encoder_hidden_size": (512, int),
-    "init_weights": ("zero", str),
+    "num_virtual_tokens": (20, int),  # 每层插入多少个虚拟 token
+    "prefix_projection": (False, bool),  # 前缀直接作为可训练表，还是先经一个小网络生成
+    "encoder_hidden_size": (512, int),  # 仅上一项为真时生效，本例不参与计算
+    "init_weights": ("zero", str),  # 前缀初值取零还是随机
 }
 
 
@@ -45,11 +45,11 @@ def build(model, config):
     if init_weights not in (None, "zero"):
         raise ValueError(f"ptuning.init_weights 取 null 或 zero，收到 {init_weights!r}")
     settings = PrefixTuningConfig(
-        num_virtual_tokens=config["num_virtual_tokens"],
-        prefix_projection=config["prefix_projection"],
-        encoder_hidden_size=config["encoder_hidden_size"],
-        init_weights=init_weights,
-        task_type="CAUSAL_LM",
+        num_virtual_tokens=config["num_virtual_tokens"],  # 每层注意力前插入 20 个可学习的键值对
+        prefix_projection=config["prefix_projection"],   # 关掉重参数化，20 个前缀直接当作可训练表
+        encoder_hidden_size=config["encoder_hidden_size"],  # 占位，关掉重参数化后不生效
+        init_weights=init_weights,  # 随机初始化
+        task_type="CAUSAL_LM",  # 因果语言模型
     )
     return get_peft_model(model, settings)
 

@@ -31,3 +31,7 @@ exp1/runs/
 .idea/
 Thumbs.db
 Desktop.ini
+
+# 课程课件，体积大且非本仓库产物
+实验一.pptx
+~$*.pptx
